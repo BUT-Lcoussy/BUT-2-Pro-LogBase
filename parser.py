@@ -203,11 +203,10 @@ def parse_log(file_path):
                 if current_block:
                     block_content = "\n".join(current_block)
                     if "BLOQUE" in block_content:
-                        parsed_data = parse_request(block_content, "BLOCKED")
-                        segment_id = str(uuid.uuid4()) 
-                        parsed_data["segment_id"] = segment_id
-                        parsed_data["raw_content"] = block_content
-                        logs.append(parsed_data)
+                        pass
+                    else:
+                        print("**********************************************************************************************************************\n")
+                        print(block_content)
                 current_block = [line.strip()]
             else:
                 current_block.append(line.strip())
@@ -220,6 +219,7 @@ def parse_log(file_path):
                 parsed_data["segment_id"] = segment_id
                 parsed_data["raw_content"] = block_content
                 logs.append(parsed_data)
+                
 
     logs = update_logs_with_duration(logs)
 
