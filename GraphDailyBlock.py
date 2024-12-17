@@ -37,42 +37,9 @@ class GraphDailyBlock(BoxLayout):
         if 'date' in data.columns:
             # Convertir la colonne 'date' en datetime pour faciliter le traitement
             data['date'] = pd.to_datetime(data['date'])
-
-            # Calcul du nombre de semaines entre la date la plus ancienne et la plus récente
-            min_date = data['date'].min()
-            max_date = data['date'].max()
-            num_weeks = round((max_date - min_date).days / 7)
-
-            print(f"Date la plus ancienne : {min_date}")
-            print(f"Date la plus récente : {max_date}")
-            print(f"Nombre de semaines entre les deux dates : {num_weeks:.2f}")
-
-            print ("////////////////////////")
-            print(data['date'])
             
             # Grouper les données par jour et compter les occurrences
             daily_counts = data.groupby(data['date'].dt.date).size()
-
-            # Diviser les nombres par le nombre de semaines
-            daily_counts /= num_weeks
-
-            print("----------------------")
-            print(daily_counts)
-
-            # Remplacer les index par le jour de la semaine
-            daily_counts.index = [
-                pd.Timestamp(date).strftime('%A') for date in daily_counts.index
-            ]
-
-             # Créer un index fixe avec les jours de la semaine dans l'ordre
-            days_of_week = [
-                'Monday', 'Tuesday', 'Wednesday', 'Thursday', 
-                'Friday', 'Saturday', 'Sunday'
-            ]
-            daily_counts = daily_counts.reindex(days_of_week, fill_value=0)
-
-            print("******************************")
-            print(daily_counts)
 
             # Tracer le graphique des blocages par jour
             daily_counts.plot(kind='bar', ax=self.ax)
