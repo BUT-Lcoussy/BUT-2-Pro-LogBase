@@ -83,3 +83,29 @@ class FilterFiles:
                 })
 
         return hierarchy
+    def get_logs_in_date_range(self, directory, start_date, end_date):
+        """
+        Récupère les fichiers logs qui sont dans la plage de dates spécifiée.
+
+        Args:
+            directory (str): Le répertoire contenant les fichiers logs.
+            start_date (datetime): Date de début.
+            end_date (datetime): Date de fin.
+
+        Returns:
+            list: Liste des fichiers logs correspondant à la plage de dates.
+        """
+        logs = []
+        if not os.path.exists(directory):
+            return logs
+
+        for root, _, files in os.walk(directory):
+            for file in files:
+                file_path = os.path.join(root, file)
+                pat = re.search(self.pattern_filename, file_path)
+                if pat:
+                    file_date = datetime.strptime(f"{pat.group(6)}-{pat.group(5)}-{pat.group(4)}", "%Y-%m-%d")
+                    if start_date <= file_date <= end_date:
+                        logs.append(file_path)
+
+        return logs

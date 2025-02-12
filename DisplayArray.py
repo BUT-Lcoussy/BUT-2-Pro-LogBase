@@ -24,7 +24,7 @@ class DisplayArray(Screen):
         self.current_df = None
         self.build_ui()
 
-
+    
     def sort_table(self, column, requestType):
         """
         Sort the DataFrame based on the selected column and update the grid layout.
