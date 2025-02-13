@@ -2,6 +2,8 @@ import os
 from datetime import datetime
 import re
 class FilterFiles:
+    def __init__(self):
+        self.pattern_filename = re.compile(r"GCE_([_1]\d|2[0-3])-([0-5]\d)-([0-5]\d)_\d{2}_(0[1-9]|1\d|2[0-8]|29(?=-\d\d-(?!1[01345789]00|2[1235679]00)\d\d(?:[02468][048]|[13579][26]))|30(?!-02)|31(?=-0[13578]|-1[02]))-(0[1-9]|1[0-2])-([12]\d{3})+")
     """
     FilterFiles is responsible for handling file processing tasks, such as
     organizing files into a hierarchical structure based on their modification times.
