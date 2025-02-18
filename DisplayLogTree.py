@@ -5,15 +5,14 @@ from kivy.uix.label import Label
 from kivy.uix.button import Button
 from FilterFiles import FilterFiles
 from datetime import datetime, timedelta
-
 class LogExplorer(BoxLayout):
     """
-    LogExplorer affiche les logs de la semaine correspondant à la date sélectionnée et permet de naviguer dans le temps.
+    Affiche les logs de la période correspondant aux dates sélectionnées.
     """
-
     log_directory = StringProperty()
     selected_files = ListProperty()
-    selected_date = StringProperty()
+    start_date = StringProperty() 
+    end_date = StringProperty()   
     on_files_selected = ObjectProperty(None)
 
     def __init__(self, log_directory, on_file_selected=None, **kwargs):
@@ -23,73 +22,163 @@ class LogExplorer(BoxLayout):
         self.filter_files = FilterFiles()
         self.on_file_selected = on_file_selected  
 
-        # Layout principal pour centrer la navigation en haut
         self.top_layout = BoxLayout(size_hint=(1, 0.1), padding=(10, 10), spacing=10)
-        
-        # Bouton pour la semaine précédente
-        self.prev_button = Button(text="<", size_hint=(0.1, 1))
+
+        self.prev_button = Button(text="<", size_hint=(None, 1), width=80)
         self.prev_button.bind(on_release=self.prev_week)
         self.top_layout.add_widget(self.prev_button)
 
-        # Label pour afficher la date sélectionnée, centré
-        self.date_label = Label(text="Sélectionnez une date", size_hint=(0.8, 1), font_size=20, halign='center')
+        self.subtract_button = Button(text="moins", size_hint=(None, 1), width=80)
+        self.subtract_button.bind(on_release=self.subtract_week)
+        self.top_layout.add_widget(self.subtract_button)
+
+        self.date_label = Label(text="Sélectionnez une période", size_hint=(0.3, 1), font_size=20, halign='center')
         self.top_layout.add_widget(self.date_label)
 
-        # Bouton pour la semaine suivante
-        self.next_button = Button(text=">", size_hint=(0.1, 1))
+        self.add_button = Button(text="plus", size_hint=(None, 1), width=80)
+        self.add_button.bind(on_release=self.add_week)
+        self.top_layout.add_widget(self.add_button)
+
+        self.next_button = Button(text=">", size_hint=(None, 1), width=80)
         self.next_button.bind(on_release=self.next_week)
         self.top_layout.add_widget(self.next_button)
 
         self.add_widget(self.top_layout)
 
-        # Label pour afficher "Pas de données disponibles" si nécessaire
         self.no_data_label = Label(text="", size_hint=(1, 0.05), font_size=16)
         self.add_widget(self.no_data_label)
 
         if log_directory:
-            self.update_directory(log_directory, datetime.today().strftime('%d/%m/%y'))  # Format original conservé
+            self.update_directory(log_directory, datetime.today().strftime('%d/%m/%y'))  # Période de la date actuelle
 
-    def update_directory(self, new_directory, selected_date):
+    def update_directory(self, new_directory, selected_start_date):
         """
-        Met à jour la liste des logs et vérifie si des logs sont disponibles pour la semaine.
+        Met à jour la liste des logs et vérifie si des logs sont disponibles pour la période sélectionnée.
         """
         self.log_directory = new_directory
-        self.selected_date = selected_date
-        self.date_label.text = f"Logs de la semaine du {selected_date}"
+        
+        # Convertir la date d'entrée pour définir la période
+        date_obj = datetime.strptime(selected_start_date, '%d/%m/%y')
+        
+        start_date = date_obj - timedelta(days=date_obj.weekday())
+        end_date = start_date + timedelta(days=6)
 
-        logs = self.get_week_logs(new_directory, selected_date)
+        self.start_date = start_date.strftime('%d/%m/%y')
+        self.end_date = end_date.strftime('%d/%m/%y')
+        
+        self.date_label.text = f"Logs de la période : {self.start_date} - {self.end_date}"
 
-        if logs:
-            self.no_data_label.text = ""  # Masquer le message s'il y a des logs
-        else:
-            self.no_data_label.text = "Pas de données disponibles"
+        # 🔹 Récupération des logs pour la période donnée
+        logs = self.get_logs_for_period(new_directory, self.start_date, self.end_date)
 
-        # Envoi des logs à l'affichage principal via callback
-        if self.on_file_selected:
+        self.no_data_label.text = "" if logs else "Pas de données disponibles"
+        
+        if hasattr(self, 'on_file_selected') and callable(self.on_file_selected):
             self.on_file_selected(logs)
 
-    def get_week_logs(self, directory, selected_date):
-        """
-        Récupère uniquement les logs correspondant à la semaine sélectionnée.
-        """
+    def get_logs_for_period(self, directory, start_date_str, end_date_str):
+
         try:
-            date_obj = datetime.strptime(selected_date, '%d/%m/%y')  # Format original conservé
-        except ValueError:
-            date_obj = datetime.strptime(selected_date, '%Y-%m-%d')  # Format alternatif
+            # Convertir les dates de début et de fin
+            start_date = datetime.strptime(start_date_str, '%d/%m/%y')
+            end_date = datetime.strptime(end_date_str, '%d/%m/%y')
 
-        start_week = date_obj - timedelta(days=date_obj.weekday())  # Lundi de la semaine
-        end_week = start_week + timedelta(days=6)  # Dimanche de la semaine
+            # Calculer les semaines qui couvrent cette période
+            start_week = start_date - timedelta(days=start_date.weekday())  # Lundi de la semaine de début
+            end_week = end_date + timedelta(days=(6 - end_date.weekday()))  # Dimanche de la semaine de fin
 
-        return self.filter_files.get_logs_in_date_range(directory, start_week, end_week)
+            logs = []
+
+            # Récupérer les logs pour la période (potentiellement deux semaines)
+            logs += self.filter_files.get_logs_in_date_range(directory, start_week, end_week)
+
+            return logs
+        except ValueError as e:
+            print(f"Erreur de conversion de date : {e}")
+            return []
 
     def prev_week(self, instance):
-        """Recule d'une semaine et met à jour les logs."""
-        current_date = datetime.strptime(self.selected_date, '%d/%m/%y')
-        new_date = current_date - timedelta(days=7)
-        self.update_directory(self.log_directory, new_date.strftime('%d/%m/%y'))
+        try:
+            start_date = datetime.strptime(self.start_date, '%d/%m/%y')
+            end_date = datetime.strptime(self.end_date, '%d/%m/%y')
+
+            # Décaler la période d'une semaine en arrière
+            new_start_date = start_date - timedelta(weeks=1)
+            new_end_date = end_date - timedelta(weeks=1)
+
+            # Mettre à jour la période affichée
+            self.start_date = new_start_date.strftime('%d/%m/%y')
+            self.end_date = new_end_date.strftime('%d/%m/%y')
+            self.date_label.text = f"Logs de la période : {self.start_date} - {self.end_date}"
+
+            logs = self.get_logs_for_period(self.log_directory, self.start_date, self.end_date)
+            self.no_data_label.text = "" if logs else "Pas de données disponibles"
+            if hasattr(self, 'on_file_selected') and callable(self.on_file_selected):
+                self.on_file_selected(logs)
+
+        except ValueError as e:
+            print(f"Erreur de conversion de date : {e}")
 
     def next_week(self, instance):
-        """Avance d'une semaine et met à jour les logs."""
-        current_date = datetime.strptime(self.selected_date, '%d/%m/%y')
-        new_date = current_date + timedelta(days=7)
-        self.update_directory(self.log_directory, new_date.strftime('%d/%m/%y'))
+        try:
+            start_date = datetime.strptime(self.start_date, '%d/%m/%y')
+            end_date = datetime.strptime(self.end_date, '%d/%m/%y')
+
+            # Décaler la période d'une semaine en avant
+            new_start_date = start_date + timedelta(weeks=1)
+            new_end_date = end_date + timedelta(weeks=1)
+
+            # Mettre à jour la période affichée
+            self.start_date = new_start_date.strftime('%d/%m/%y')
+            self.end_date = new_end_date.strftime('%d/%m/%y')
+            self.date_label.text = f"Logs de la période : {self.start_date} - {self.end_date}"
+
+            logs = self.get_logs_for_period(self.log_directory, self.start_date, self.end_date)
+            self.no_data_label.text = "" if logs else "Pas de données disponibles"
+            if hasattr(self, 'on_file_selected') and callable(self.on_file_selected):
+                self.on_file_selected(logs)
+
+        except ValueError as e:
+            print(f"Erreur de conversion de date : {e}")
+
+    def add_week(self, instance):
+        try:
+            start_date = datetime.strptime(self.start_date, '%d/%m/%y')
+            end_date = datetime.strptime(self.end_date, '%d/%m/%y')
+
+            # Ajouter une semaine à la date de fin
+            new_end_date = end_date + timedelta(weeks=1)
+
+            # Mettre à jour la période affichée
+            self.start_date = start_date.strftime('%d/%m/%y')
+            self.end_date = new_end_date.strftime('%d/%m/%y')
+            self.date_label.text = f"Logs de la période : {self.start_date} - {self.end_date}"
+
+            logs = self.get_logs_for_period(self.log_directory, self.start_date, self.end_date)
+            self.no_data_label.text = "" if logs else "Pas de données disponibles"
+            if hasattr(self, 'on_file_selected') and callable(self.on_file_selected):
+                self.on_file_selected(logs)
+
+        except ValueError as e:
+            print(f"Erreur de conversion de date : {e}")
+
+    def subtract_week(self, instance):
+        try:
+            start_date = datetime.strptime(self.start_date, '%d/%m/%y')
+            end_date = datetime.strptime(self.end_date, '%d/%m/%y')
+
+            # Retirer une semaine à la date de fin
+            new_end_date = end_date - timedelta(weeks=1)
+
+            # Mettre à jour la période affichée
+            self.start_date = start_date.strftime('%d/%m/%y')
+            self.end_date = new_end_date.strftime('%d/%m/%y')
+            self.date_label.text = f"Logs de la période : {self.start_date} - {self.end_date}"
+
+            logs = self.get_logs_for_period(self.log_directory, self.start_date, self.end_date)
+            self.no_data_label.text = "" if logs else "Pas de données disponibles"
+            if hasattr(self, 'on_file_selected') and callable(self.on_file_selected):
+                self.on_file_selected(logs)
+
+        except ValueError as e:
+            print(f"Erreur de conversion de date : {e}")

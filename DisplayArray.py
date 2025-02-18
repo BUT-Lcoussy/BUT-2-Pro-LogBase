@@ -7,7 +7,7 @@ from kivy.core.window import Window
 from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import Screen
-
+from kivy.clock import Clock
 import pandas as pd
 
 import parser
@@ -143,15 +143,21 @@ class DisplayArray(Screen):
         df_unique = df_sorted.drop_duplicates(subset='id', keep='first')
 
         return df_unique
+    
+    
     def updateTableFromCurrentData(self, requestType):
         """
         Update the grid layout with the current DataFrame data.
         This method is used to refresh the table after sorting.
         """
+        print("Données actuelles dans current_df : ", self.current_df)  # Debug
         self.grid_layout.clear_widgets()
-        df_combined2 = self.current_df.drop(columns=["segment_id", "id"], errors='ignore')
-        self.grid_layout.cols = len(df_combined2.columns) + 1
 
+        # Assurez-vous de supprimer les colonnes non nécessaires
+        df_combined2 = self.current_df.drop(columns=["segment_id", "id"], errors='ignore')
+        self.grid_layout.cols = len(df_combined2.columns) + 1  # Ajouter une colonne pour les boutons
+
+        # Ajouter les en-têtes de colonnes avec possibilité de tri
         for header in df_combined2.columns:
             sort_symbol = ""
             if hasattr(self, 'sort_column') and self.sort_column == header:
@@ -161,12 +167,14 @@ class DisplayArray(Screen):
             header_button.bind(on_release=lambda instance, col=header: self.sort_table(col, requestType))
             self.grid_layout.add_widget(header_button)
 
-        self.grid_layout.add_widget(Label(text="segment", bold=True))
+        self.grid_layout.add_widget(Label(text="segment", bold=True))  # Colonne pour afficher le bouton de segment
 
+        # Ajouter les données sous forme de lignes
         for index, row in df_combined2.iterrows():
             for cell in row:
                 self.grid_layout.add_widget(Label(text=str(cell)))
 
+            # Ajouter le bouton "Afficher" pour chaque segment
             segment_id = self.current_df.loc[index, "segment_id"]
             view_button = Button(text="Afficher")
             if requestType == "blocked":
@@ -174,6 +182,10 @@ class DisplayArray(Screen):
             else:
                 view_button.bind(on_release=lambda instance, sid=segment_id: self.show_segment(self.logsLost, sid))
             self.grid_layout.add_widget(view_button)
+
+        # Forcer la mise à jour du layout
+        Clock.schedule_once(lambda dt: self.grid_layout.canvas.ask_update(), 2)
+
 
     def update_table_blocked(self, selected_files):
         self.grid_layout.clear_widgets()

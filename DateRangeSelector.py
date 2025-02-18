@@ -14,7 +14,7 @@ class DateSelectionPopup(Popup):
         layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
         # Champ de texte pour la date
-        self.date_input = TextInput(hint_text="Ex: 12/02/25", multiline=False)
+        self.date_input = TextInput(hint_text="Ex: 05/12/24", multiline=False)
         
         # Bouton de validation
         validate_button = Button(text="Valider")
@@ -26,9 +26,8 @@ class DateSelectionPopup(Popup):
         self.add_widget(layout)
 
     def validate_date(self, instance):
-        """Vérifie si la date est valide avant de la retourner."""
         date_text = self.date_input.text.strip()
-        if re.match(r"^\d{2}/\d{2}/\d{2}$", date_text):  # Vérifie le format
+        if re.match(r"^\d{2}/\d{2}/\d{2}$", date_text): 
             self.on_date_selected(date_text)
             self.dismiss()
         else:
