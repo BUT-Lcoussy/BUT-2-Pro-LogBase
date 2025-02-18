@@ -3,7 +3,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import Screen
 from DisplayData import DisplayData
 from batchOpen import batchOpen
-from DisplayLogTree import LogExplorer
+from DisplayEncadrement import LogExplorer
 
 class Display(Screen):
     """
